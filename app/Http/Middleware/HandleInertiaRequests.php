@@ -37,6 +37,16 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'auth' => [
+                'user' => fn () => $request->user()?->only(['name', 'is_admin']),
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'credenciais' => fn () => $request->session()->get('credenciais'),
+                'importacao' => fn () => $request->session()->get('importacao'),
+                'errosImportacao' => fn () => $request->session()->get('errosImportacao'),
+                'credenciaisImportacao' => fn () => $request->session()->get('credenciaisImportacao'),
+            ],
             //
         ];
     }

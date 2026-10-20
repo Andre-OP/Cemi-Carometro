@@ -27,7 +27,7 @@ class SyncAcessosInControl extends Command
 
         if (!$gateway || !filter_var($gateway, FILTER_VALIDATE_IP)) {
             $this->error('Variável WSL_HOST_IP não definida ou inválida. Confirme que ela está exportada no ~/.bashrc do WSL, mapeada no docker-compose.yml, e que o container foi recriado (sail down && sail up -d).');
-            return;
+            return self::FAILURE;
         }
 
         $this->info("Gateway detectado: {$gateway}");
@@ -54,8 +54,7 @@ class SyncAcessosInControl extends Command
 
         if (!$loginResponse->successful()) {
             $this->error('Falha ao fazer login. Status: ' . $loginResponse->status());
-            $this->line($loginResponse->body());
-            return;
+            return self::FAILURE;
         }
 
         // O InControl retorna o token dentro do JSON
@@ -65,9 +64,8 @@ class SyncAcessosInControl extends Command
         $token = $tokenData['token'] ?? null;
 
         if (!$token) {
-            $this->error('Login bem-sucedido, mas a chave do token não era "token". Veja o que retornou:');
-            $this->line(json_encode($tokenData));
-            return; // Paramos aqui para você ver qual é o nome exato da chave no terminal se der erro
+            $this->error('Login bem-sucedido, mas a resposta não contém o token esperado.');
+            return self::FAILURE;
         }
 
         $this->info('Login realizado com sucesso! Token fresquinho obtido.');
@@ -88,10 +86,10 @@ class SyncAcessosInControl extends Command
             ]);
 
         if ($eventosResponse->successful()) {
-            $this->info('SUCESSO TOTAL! Dados recebidos da API:');
-            $this->line(json_encode($eventosResponse->json(), JSON_PRETTY_PRINT));
-            $eventosJson = $eventosResponse->json('data');
-            $eventosJson = collect($eventosJson)->sortBy('data_evento')->values();
+            $eventosJson = collect($eventosResponse->json('data'))
+                ->sortBy('data_evento')
+                ->values();
+            $this->info("SUCESSO TOTAL! {$eventosJson->count()} evento(s) recebidos da API.");
             foreach ($eventosJson as $evento) {
                 $dataHora = Carbon::createFromTimeStampMs($evento['data_evento'])->timezone('America/Sao_Paulo');
                 $nomeAluno = $evento['pessoa_nome'];
@@ -144,7 +142,9 @@ class SyncAcessosInControl extends Command
             $this->info('Sincronização concluída com sucesso! Todos os registros estão no banco.');
         } else {
             $this->error('Falhou ao buscar eventos. Status code: ' . $eventosResponse->status());
-            $this->line($eventosResponse->body());
+            return self::FAILURE;
         }
+
+        return self::SUCCESS;
     }
 }

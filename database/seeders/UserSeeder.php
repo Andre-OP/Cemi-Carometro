@@ -16,7 +16,8 @@ class UserSeeder extends Seeder
     {
         User::create([
             'name' => 'Desenvolvedor',
-            'email' => 'admin@vellozia.com',
+            'matricula' => '211020992',
+            'is_admin' => true,
             'password' => Hash::make('senha123'),
         ]);
     }

@@ -8,13 +8,14 @@ import {
     Alert,
     CircularProgress,
     InputAdornment,
+    Link,
 } from '@mui/material';
-import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm({
-        email: '',
+        identifier: '',
         password: '',
     });
 
@@ -97,26 +98,26 @@ export default function Login() {
                     />
 
                     <Typography variant="h5" fontWeight={700} gutterBottom>
-                        Portal do Responsável
+                        Portal do Estudante
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-                        Entre com seu e-mail e senha cadastrados na escola
+                        Entre com sua matrícula ou e-mail e senha
                     </Typography>
 
                     <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
                         <TextField
-                            label="E-mail"
-                            type="email"
+                            label="Matrícula ou e-mail"
+                            type="text"
                             fullWidth
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            error={!!errors.email}
-                            helperText={errors.email}
-                            placeholder="seu@email.com"
+                            value={data.identifier}
+                            onChange={(e) => setData('identifier', e.target.value)}
+                            error={!!errors.identifier}
+                            helperText={errors.identifier}
+                            placeholder="Digite sua matrícula ou e-mail"
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <EmailOutlinedIcon fontSize="small" color="action" />
+                                        <BadgeOutlinedIcon fontSize="small" color="action" />
                                     </InputAdornment>
                                 ),
                             }}
@@ -166,9 +167,7 @@ export default function Login() {
                         </Button>
                     </Box>
 
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>
-                        Dúvidas? Fale com a secretaria da escola.
-                    </Typography>
+                  
                 </Box>
             </Paper>
         </Box>
