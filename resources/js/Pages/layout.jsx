@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     Box, Drawer, AppBar, Toolbar, List, ListItem, ListItemButton, ListItemIcon,
-    ListItemText, Typography, IconButton, Avatar, Divider,
+    ListItemText, Typography, IconButton, Avatar, Divider, Alert,
 } from '@mui/material';
 import { Link, router, usePage } from '@inertiajs/react';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -11,11 +11,24 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import LogoutIcon from '@mui/icons-material/Logout';
 import SchoolIcon from '@mui/icons-material/School';
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
+import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 
 const drawerWidth = 260;
 
 const reportMenuItem = [
     { label: 'Movimentações', icon: <AccessTimeIcon />, href: '/' },
+    { label: 'Frequência', icon: <EventAvailableIcon />, href: '/frequencia' },
+];
+
+const painelMenuItem = [
+    { label: 'Painel de hoje', icon: <DashboardIcon />, href: '/painel' },
+];
+
+const familiaMenuItem = [
+    { label: 'Meus alunos', icon: <PeopleAltIcon />, href: '/vinculos' },
 ];
 
 const passwordMenuItem = [
@@ -25,6 +38,7 @@ const passwordMenuItem = [
 const adminMenuItems = [
     { label: 'Estudantes', icon: <GroupsIcon />, href: '/estudantes' },
     { label: 'Cadastrar Estudante', icon: <PersonAddAlt1Icon />, href: '/estudantes/cadastro' },
+    { label: 'Leitor de QR Code', icon: <QrCodeScannerIcon />, href: '/verificador' },
 ];
 
 export default function Layout({ children, title }) {
@@ -32,8 +46,10 @@ export default function Layout({ children, title }) {
     const { url, props } = usePage();
     const isAdmin = Boolean(props.auth?.user?.is_admin);
     const menuItems = isAdmin
-        ? [...reportMenuItem, ...adminMenuItems, ...passwordMenuItem]
-        : [...reportMenuItem, ...passwordMenuItem];
+        ? [...painelMenuItem, ...reportMenuItem, ...adminMenuItems, ...passwordMenuItem]
+        : [...reportMenuItem, ...familiaMenuItem, ...passwordMenuItem];
+    const escola = props.escola || 'CEMI Cruzeiro';
+    const status = props.flash?.status;
 
     const drawerContent = (
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -41,7 +57,7 @@ export default function Layout({ children, title }) {
                 <Avatar src="/cemi-icon.png" variant="square" sx={{ width: 40, height: 40, bgcolor: '#fff', p: 0.3 }} />
                 <Box>
                     <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.2 }}>
-                        CEMI Cruzeiro
+                        {escola}
                     </Typography>
                     <Typography sx={{ color: '#ffcd07', fontSize: '0.7rem', fontWeight: 600 }}>
                         {isAdmin ? 'PAINEL ADMINISTRATIVO' : 'PORTAL DO ESTUDANTE'}
@@ -51,11 +67,15 @@ export default function Layout({ children, title }) {
             <Divider />
             <List sx={{ flexGrow: 1, px: 1, py: 2 }}>
                 {menuItems.map((item) => {
-                    const active = url === item.href;
+                    // Ignora a query string (filtros/paginação) ao marcar o item ativo.
+                    const caminho = url.split('?')[0];
+                    // A ficha de um aluno (/estudantes/12) também marca "Estudantes".
+                    const active = caminho === item.href
+                        || (item.href === '/estudantes' && /^\/estudantes\/\d+/.test(caminho));
                     return (
                         <ListItem key={item.href} disablePadding sx={{ mb: 0.5 }}>
                             <ListItemButton
-                                component={Link}
+                                component={Link} nativeButton={false}
                                 href={item.href}
                                 selected={active}
                                 sx={{
@@ -73,7 +93,7 @@ export default function Layout({ children, title }) {
                                 </ListItemIcon>
                                 <ListItemText
                                     primary={item.label}
-                                    primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: active ? 700 : 500 }}
+                                    slotProps={{ primary: { sx: { fontSize: '0.9rem', fontWeight: active ? 700 : 500 } } }}
                                 />
                             </ListItemButton>
                         </ListItem>
@@ -84,7 +104,7 @@ export default function Layout({ children, title }) {
             <List sx={{ px: 1, py: 1 }}>
                 <ListItem disablePadding>
                     <ListItemButton
-                        component="button"
+                        component="button" nativeButton
                         type="button"
                         onClick={() => router.post('/logout')}
                         sx={{ borderRadius: 2, color: '#c62828' }}
@@ -92,7 +112,7 @@ export default function Layout({ children, title }) {
                         <ListItemIcon sx={{ minWidth: 40, color: '#c62828' }}>
                             <LogoutIcon />
                         </ListItemIcon>
-                        <ListItemText primary="Sair" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
+                        <ListItemText primary="Sair" slotProps={{ primary: { sx: { fontSize: '0.9rem', fontWeight: 600 } } }} />
                     </ListItemButton>
                 </ListItem>
             </List>
@@ -121,18 +141,18 @@ export default function Layout({ children, title }) {
                         <MenuIcon />
                     </IconButton>
                     <SchoolIcon sx={{ color: '#ffcd07', mr: 1.5, display: { xs: 'none', sm: 'block' } }} />
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                        {title || 'Portal de Acompanhamento Escolar'}
-                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                
-                                <Box>
-                                    <Typography variant="subtitle2" sx={{ letterSpacing: 1, color: '#b0bec5', textTransform: 'uppercase', fontSize: '0.75rem' }}>
-                                        Centro de Ensino Médio Integrado • CEMI Cruzeiro - DF
-                                    </Typography>
-                                    
-                                </Box>
-                            </Box>
-                    </Typography>
+                    <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="h6" noWrap sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+                            {title || 'Portal de Acompanhamento Escolar'}
+                        </Typography>
+                        <Typography
+                            variant="subtitle2"
+                            noWrap
+                            sx={{ letterSpacing: 1, color: '#b0bec5', textTransform: 'uppercase', fontSize: '0.7rem' }}
+                        >
+                            Centro de Ensino Médio Integrado • CEMI Cruzeiro - DF
+                        </Typography>
+                    </Box>
                 </Toolbar>
             </AppBar>
 
@@ -163,6 +183,11 @@ export default function Layout({ children, title }) {
 
             <Box component="main" sx={{ flexGrow: 1, width: { md: `calc(100% - ${drawerWidth}px)` } }}>
                 <Toolbar />
+                {status && (
+                    <Alert severity="success" sx={{ mx: { xs: 2, md: 3 }, mt: 2 }}>
+                        {status}
+                    </Alert>
+                )}
                 {children}
             </Box>
         </Box>

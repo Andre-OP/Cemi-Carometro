@@ -35,4 +35,26 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | InControl Web (controle de acesso da escola)
+    |--------------------------------------------------------------------------
+    |
+    | Usado por "php artisan incontrol:sync". Os valores padrão são os mesmos
+    | que antes ficavam fixos no código; em produção defina no .env.
+    |
+    | limit: quantos eventos são buscados a cada sincronização (a cada 5 min).
+    |        Se mais eventos que isso acontecerem nesse intervalo, os
+    |        excedentes não são importados — aumente se necessário.
+    |
+    */
+
+    'incontrol' => [
+        'url' => env('INCONTROL_URL', 'https://localhost:4441'),
+        'username' => env('INCONTROL_USERNAME', 'admin'),
+        'password' => env('INCONTROL_PASSWORD', 'admin'),
+        'limit' => (int) env('INCONTROL_LIMIT', 50),
+        'verify_ssl' => (bool) env('INCONTROL_VERIFY_SSL', false),
+    ],
+
 ];

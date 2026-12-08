@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Models\Estudante;
 use App\Models\User;
+use App\Support\CodigoVinculo;
 
 class AlunoController extends Controller
 {
@@ -26,13 +27,15 @@ class AlunoController extends Controller
       $request->merge($this->normalizeStudentData($request->only(['nome', 'matricula', 'turma', 'serie'])));
       $data = $request->validate($this->studentRules(), $this->studentMessages());
       $senha = Str::random(8);
-      $usuario = $this->createStudentAccount($data, $senha);
+      [$usuario, $estudante] = $this->createStudentAccount($data, $senha);
 
       return back()->with([
             'success'     => true,
             'credenciais' => [
                 'email' => $usuario->email,
                 'senha' => $senha,
+                // Código que o responsável usa em /register para vincular a própria conta ao aluno.
+                'codigo' => CodigoVinculo::formatar($estudante->codigo_vinculo),
             ],
         ]);
 
@@ -108,13 +111,14 @@ class AlunoController extends Controller
             }
 
             $senha = Str::random(8);
-            $usuario = $this->createStudentAccount($validator->validated(), $senha);
+            [$usuario, $estudante] = $this->createStudentAccount($validator->validated(), $senha);
             $importados++;
             $credenciais[] = [
                 'nome' => $usuario->name,
                 'matricula' => $usuario->matricula,
                 'email' => $usuario->email,
                 'senha' => $senha,
+                'codigo' => CodigoVinculo::formatar($estudante->codigo_vinculo),
             ];
         }
 
@@ -181,18 +185,25 @@ class AlunoController extends Controller
         return $data;
     }
 
-    private function createStudentAccount(array $data, string $password): User
+    /**
+     * Cria o estudante (que já nasce com o código de vínculo) e a conta de acesso dele.
+     *
+     * @return array{0: User, 1: Estudante}
+     */
+    private function createStudentAccount(array $data, string $password): array
     {
         return DB::transaction(function () use ($data, $password) {
             $estudante = Estudante::create($data);
 
-            return User::create([
+            $usuario = User::create([
                 'name' => $estudante->nome,
                 'matricula' => $estudante->matricula,
                 'email' => $estudante->matricula.'@cemicruzeiro.edu.br',
                 'password' => Hash::make($password),
                 'estudante_id' => $estudante->id,
             ]);
+
+            return [$usuario, $estudante];
         });
     }
 }

@@ -75,8 +75,8 @@ export default function CadastroEstudante() {
     const downloadCredentials = () => {
         const escapeCsv = (value) => `"${String(value).replace(/"/g, '""')}"`;
         const rows = [
-            ['nome', 'matricula', 'email', 'senha'],
-            ...credenciaisImportacao.map(({ nome, matricula, email, senha }) => [nome, matricula, email, senha]),
+            ['nome', 'matricula', 'email', 'senha', 'codigo_vinculo'],
+            ...credenciaisImportacao.map(({ nome, matricula, email, senha, codigo }) => [nome, matricula, email, senha, codigo ?? '']),
         ];
         const blob = new Blob(
             ['\uFEFF', rows.map((row) => row.map(escapeCsv).join(';')).join('\r\n')],
@@ -114,13 +114,25 @@ export default function CadastroEstudante() {
                                     email: {credenciais.email}
                                     <br />
                                     senha: {credenciais.senha}
+                                    {credenciais.codigo && (
+                                        <>
+                                            <br />
+                                            código de vínculo (responsável): <strong>{credenciais.codigo}</strong>
+                                        </>
+                                    )}
                                 </Typography>
 
                                 </Alert>
                                 <Tooltip title="Copiar credenciais de Aluno">
                                      <IconButton
                                         type="button"
-                                        onClick={() => navigator.clipboard.writeText(`${credenciais?.email}\n${credenciais?.senha}`)}
+                                        onClick={() => navigator.clipboard.writeText(
+                                            [
+                                                `E-mail: ${credenciais?.email}`,
+                                                `Senha: ${credenciais?.senha}`,
+                                                credenciais?.codigo ? `Código de vínculo do responsável: ${credenciais.codigo}` : null,
+                                            ].filter(Boolean).join('\n')
+                                        )}
                                      >
                                         <ContentCopyIcon />
                                      </IconButton>
@@ -144,7 +156,7 @@ export default function CadastroEstudante() {
                         )}
                         {flash?.errosImportacao?.length > 0 && (
                             <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
-                                <Typography fontWeight={700}>Linhas não importadas:</Typography>
+                                <Typography sx={{ fontWeight: 700 }}>Linhas não importadas:</Typography>
                                 {flash.errosImportacao.map(({ linha, erros }) => (
                                     <Typography key={linha} variant="body2">
                                         Linha {linha}: {erros.join(' ')}
@@ -161,48 +173,48 @@ export default function CadastroEstudante() {
                                 DADOS DO ESTUDANTE
                             </Typography>
                             <Grid container spacing={2}>
-                                <Grid item xs={12} sm={6}>
+                                <Grid size={{ xs: 12, sm: 6 }}>
                                     <TextField
                                         label="Nome completo"
                                         fullWidth
                                         value={data.nome}
-                                        inputProps={{ maxLength: 255, autoComplete: 'name' }}
+                                        slotProps={{ htmlInput: { maxLength: 255, autoComplete: 'name' } }}
                                         onChange={handleNomeChange}
                                         onBlur={() => setData('nome', data.nome.trim().replace(/\s+/g, ' '))}
                                         error={!!errors.nome}
                                         helperText={errors.nome}
                                     />
                                 </Grid>
-                                <Grid item xs={12} sm={3}>
+                                <Grid size={{ xs: 12, sm: 3 }}>
                                     <TextField
                                         label="Matrícula"
                                         fullWidth
                                         value={data.matricula}
-                                        inputProps={{ maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' }}
+                                        slotProps={{ htmlInput: { maxLength: 10, inputMode: 'numeric', pattern: '[0-9]*' } }}
                                         onChange={handleMatriculaChange}
                                         error={!!errors.matricula}
                                         helperText={errors.matricula}
                                         placeholder="Ex: 20261234"
                                     />
                                 </Grid>
-                                <Grid item xs={12} sm={3}>
+                                <Grid size={{ xs: 12, sm: 3 }}>
                                     <TextField
                                         label="Série"
                                         fullWidth
                                         value={data.serie}
-                                        inputProps={{ maxLength: 1, inputMode: 'numeric', pattern: '[1-3]' }}
+                                        slotProps={{ htmlInput: { maxLength: 1, inputMode: 'numeric', pattern: '[1-3]' } }}
                                         onChange={handleSerieChange}
                                         error={!!errors.serie}
                                         helperText={errors.serie}
                                         placeholder="Ex: 1, 2 ou 3"
                                     />
                                 </Grid>
-                                <Grid item xs={12} sm={6}>
+                                <Grid size={{ xs: 12, sm: 6 }}>
                                     <TextField
                                         label="Turma"
                                         fullWidth
                                         value={data.turma}
-                                        inputProps={{ maxLength: 1, style: { textTransform: 'uppercase' } }}
+                                        slotProps={{ htmlInput: { maxLength: 1, style: { textTransform: 'uppercase' } } }}
                                         onChange={handleTurmaChange}
                                         error={!!errors.turma}
                                         helperText={errors.turma}
@@ -236,18 +248,18 @@ export default function CadastroEstudante() {
                             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0c326f', mb: 1 }}>
                                 CADASTRAR POR PLANILHA CSV
                             </Typography>
-                            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                                 O CSV é separado por ponto e vírgula e deve ter as colunas nome, matricula, serie e turma, nesta ordem. Matrícula somente com números; série de 1 a 3; turma com uma letra. Limite de 500 estudantes por arquivo.
                             </Typography>
                             <Button onClick={downloadTemplate} sx={{ mb: 2, textTransform: 'none' }}>
                                 Baixar modelo CSV
                             </Button>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                                <Button component="label" variant="outlined" startIcon={<UploadFileIcon />}>
+                                <Button component="label" nativeButton={false} variant="outlined" startIcon={<UploadFileIcon />}>
                                     Selecionar arquivo CSV
                                     <input hidden type="file" accept=".csv,text/csv" onChange={handleCsvChange} />
                                 </Button>
-                                <Typography variant="body2" color="text.secondary">
+                                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                     {arquivoCsv?.name || 'Nenhum arquivo selecionado'}
                                 </Typography>
                                 <Button

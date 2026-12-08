@@ -8,19 +8,14 @@ use App\Models\AcessoLog;
 
 class AcessoLogController extends Controller
 {
-    public function index()
+    /**
+     * Últimas movimentações (50 por página). Administrador vê todas; aluno/responsável
+     * vê somente as dos alunos que acompanha. Exige login (rota com middleware "auth").
+     */
+    public function index(Request $request)
     {
-      
-        $acessos = AcessoLog::latest('data_hora')->paginate(50);
-       
-        if(auth()->check() && auth()->user()->is_admin){
-          
-            return $acessos;
-        }
-        
-        $matricula = auth()->user()->matricula;
-        $acesso = AcessoLog::where('matricula',$matricula)->latest('data_hora')->paginate(50);
-        return $acesso;
-        
+        return AcessoLog::visivelPara($request->user())
+            ->latest('data_hora')
+            ->paginate(50);
     }
 }

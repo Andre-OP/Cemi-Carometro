@@ -1,3 +1,6 @@
 <?php
+
 use App\Http\Controllers\Api\AcessoLogController;
-Route::middleware('web')->get('/acessos', [AcessoLogController::class, 'index']);
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['web', 'auth'])->get('/acessos', [AcessoLogController::class, 'index']);

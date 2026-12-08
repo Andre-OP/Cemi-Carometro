@@ -40,7 +40,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => fn () => $request->user()?->only(['name', 'is_admin']),
             ],
+            'escola' => config('escola.nome'),
             'flash' => [
+                // Mensagem de confirmação (ex.: "Dados do aluno atualizados.").
+                'status' => fn () => $request->session()->get('status'),
                 'success' => fn () => $request->session()->get('success'),
                 'credenciais' => fn () => $request->session()->get('credenciais'),
                 'importacao' => fn () => $request->session()->get('importacao'),

@@ -3,7 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use App\Http\Midleware\HandleInertiaRequests;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Request;
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
@@ -20,5 +22,21 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Excesso de tentativas (login, cadastro, vínculo): volta para a própria tela com
+        // um aviso, em vez de mostrar a página de erro 429 dentro do Inertia.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->header('X-Inertia')) {
+                return null;
+            }
+
+            $campo = match (true) {
+                $request->is('register') => 'register',
+                $request->is('vinculos*') => 'vinculo',
+                default => 'auth',
+            };
+
+            return back()->withErrors([
+                $campo => 'Muitas tentativas seguidas. Aguarde um minuto e tente novamente.',
+            ]);
+        });
     })->create();

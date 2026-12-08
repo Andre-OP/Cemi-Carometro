@@ -65,7 +65,7 @@ export default function Login() {
                             alt="Brasão CEMI Cruzeiro"
                             sx={{ width: 56, height: 56, mb: 3 }}
                         />
-                        <Typography variant="h5" fontWeight={700} gutterBottom>
+                        <Typography variant="h5" gutterBottom sx={{ fontWeight: 700 }}>
                             CEMI Cruzeiro
                         </Typography>
                         <Typography variant="body2" sx={{ opacity: 0.85, lineHeight: 1.7 }}>
@@ -97,10 +97,10 @@ export default function Login() {
                         sx={{ width: 44, height: 44, mb: 2, display: { xs: 'block', md: 'none' } }}
                     />
 
-                    <Typography variant="h5" fontWeight={700} gutterBottom>
+                    <Typography variant="h5" gutterBottom sx={{ fontWeight: 700 }}>
                         Portal do Estudante
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4 }}>
                         Entre com sua matrícula ou e-mail e senha
                     </Typography>
 
@@ -114,12 +114,14 @@ export default function Login() {
                             error={!!errors.identifier}
                             helperText={errors.identifier}
                             placeholder="Digite sua matrícula ou e-mail"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <BadgeOutlinedIcon fontSize="small" color="action" />
-                                    </InputAdornment>
-                                ),
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <BadgeOutlinedIcon fontSize="small" color="action" />
+                                        </InputAdornment>
+                                    ),
+                                },
                             }}
                         />
 
@@ -132,12 +134,14 @@ export default function Login() {
                             error={!!errors.password}
                             helperText={errors.password}
                             placeholder="••••••••"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <LockOutlinedIcon fontSize="small" color="action" />
-                                    </InputAdornment>
-                                ),
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <LockOutlinedIcon fontSize="small" color="action" />
+                                        </InputAdornment>
+                                    ),
+                                },
                             }}
                         />
 

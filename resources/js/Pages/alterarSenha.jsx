@@ -68,7 +68,7 @@ export default function AlterarSenha() {
                             onChange={(event) => setData('new_password', event.target.value)}
                             error={!!errors.new_password}
                             helperText={errors.new_password || 'Use pelo menos 8 caracteres.'}
-                            inputProps={{ minLength: 8 }}
+                            slotProps={{ htmlInput: { minLength: 8 } }}
                             required
                             fullWidth
                         />
@@ -80,7 +80,7 @@ export default function AlterarSenha() {
                             onChange={(event) => setData('new_password_confirmation', event.target.value)}
                             error={!!errors.new_password_confirmation}
                             helperText={errors.new_password_confirmation}
-                            inputProps={{ minLength: 8 }}
+                            slotProps={{ htmlInput: { minLength: 8 } }}
                             required
                             fullWidth
                         />

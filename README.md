@@ -1,58 +1,216 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CEMI Carômetro
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Portal do CEMI Cruzeiro (DF) que mostra aos **responsáveis** os horários de **entrada e saída** dos alunos e a **frequência do mês**, e dá à secretaria um **painel do dia** com quem está na escola, quem chegou atrasado e quem ainda não entrou.
 
-## About Laravel
+Os eventos da portaria vêm do **InControl Web** (controle de acesso) e são importados automaticamente a cada 5 minutos.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## O que cada perfil faz
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Perfil | Como entra | O que vê e faz |
+| --- | --- | --- |
+| **Administrador** (secretaria) | matrícula + senha | **Painel de hoje** (na escola, já saíram, atrasados, sem entrada), movimentações de todos, **frequência** de qualquer aluno, lista e **ficha do aluno** (editar dados, código de vínculo, responsáveis), cadastro individual ou por CSV, leitor de QR Code |
+| **Responsável** | **e-mail** + senha | Entradas e saídas dos filhos, resumo de hoje, **frequência mensal**, "Meus alunos" (adicionar outro filho, avisos por e-mail) |
+| **Aluno** | matrícula + senha | Somente as próprias movimentações e frequência |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Como a família cria o acesso
 
-## Learning Laravel
+1. A secretaria cadastra o aluno em **Cadastrar Estudante** (ou importa o CSV). Cada aluno nasce com um **código de vínculo** (ex.: `K7QM-4XNB`), mostrado no cadastro, no CSV de credenciais e na **ficha do aluno**.
+2. A secretaria entrega à família a **matrícula** e o **código**.
+3. O responsável abre `/register`, informa nome, e-mail, senha, matrícula do aluno e código. Pronto: a conta é criada e já acompanha o aluno.
+4. Para acompanhar outro filho, usa **Meus alunos** com a matrícula e o código dele.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Sem o código não dá para ver um aluno só sabendo a matrícula. Se um código vazar, a secretaria clica em **Gerar novo código** na ficha do aluno (o antigo deixa de valer; quem já está vinculado continua vinculado). Contas antigas continuam funcionando.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Como instalar e rodar (Sail)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Requisitos: **Docker Desktop** com integração WSL2 ligada, e o projeto dentro do sistema de arquivos do WSL (ex.: `~/cemi-carometro`, não em `/mnt/c`).
 
-## Agentic Development
+### 1. Variáveis do WSL (uma vez)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Em `~/.bashrc` (depois abra um terminal novo):
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+export WWWUSER=$(id -u)
+export WWWGROUP=$(id -g)
+export WSL_HOST_IP=$(ip route show default | awk '{print $3}')
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`WSL_HOST_IP` é como o container alcança o InControl, que roda no Windows.
 
-## Contributing
+### 2. Primeira instalação
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+cp .env.example .env              # já vem configurado para o MySQL do Sail
 
-## Code of Conduct
+# dependências PHP (precisa existir vendor/ para o Sail construir a imagem)
+composer install
+# sem PHP/Composer no WSL? use o Docker:
+# docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/app" -w /app composer:2 install --ignore-platform-reqs --no-scripts
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+./vendor/bin/sail up -d --build   # sobe app, MySQL, agendador e fila
+./vendor/bin/sail composer install
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run build
+```
 
-## Security Vulnerabilities
+Abra **http://localhost**. O administrador inicial tem matrícula **211020992** e senha **senha123**: entre e troque a senha em *Trocar senha*.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Edite no `.env` o `INCONTROL_URL`, `INCONTROL_USERNAME` e `INCONTROL_PASSWORD` com os dados reais do InControl (veja a seção abaixo).
 
-## License
+> Se a porta 80 estiver ocupada, defina `APP_PORT=8080` no `.env` e use http://localhost:8080.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 3. Dia a dia
+
+```bash
+./vendor/bin/sail up -d        # ligar
+./vendor/bin/sail down         # desligar
+./vendor/bin/sail logs -f agendador   # acompanhar a sincronização
+./vendor/bin/sail artisan incontrol:sync   # forçar uma sincronização agora
+```
+
+O `compose.yaml` tem dois serviços além do app e do MySQL, que sobem junto com `sail up -d`:
+
+- **agendador** — roda `schedule:work`: a sincronização com o InControl a cada 5 minutos.
+- **fila** — envia os e-mails de aviso em segundo plano.
+
+Para desenvolver com recarga automática, use `./vendor/bin/sail npm run dev` no lugar de `npm run build`.
+
+### Atualizando uma instalação que já existe
+
+```bash
+./vendor/bin/sail down
+./vendor/bin/sail up -d --build      # recria os containers (cria agendador e fila)
+./vendor/bin/sail composer install
+./vendor/bin/sail artisan migrate    # códigos de vínculo dos alunos atuais são gerados aqui
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run build
+```
+
+Compare o seu `.env` com o `.env.example` e acrescente as variáveis novas (`APP_LOCALE=pt_BR` e o bloco `ESCOLA_*`). Depois de mudar o `.env`, rode `./vendor/bin/sail restart` para o agendador e a fila lerem os valores novos.
+
+## Configuração da escola (`.env`)
+
+| Variável | Padrão | Para que serve |
+| --- | --- | --- |
+| `ESCOLA_NOME` | CEMI Cruzeiro | Nome mostrado no menu e nos e-mails |
+| `ESCOLA_HORA_INICIO` | `07:30` | Início das aulas |
+| `ESCOLA_TOLERANCIA_MINUTOS` | `10` | Quem entra depois de início + tolerância (07:40) é **atrasado** |
+| `ESCOLA_FRACAO_DIA_LETIVO` | `0.10` | Um dia só conta como letivo quando essa fração dos alunos ativos passou pela portaria (assim fins de semana e feriados não viram "falta") |
+| `ESCOLA_NOTIFICAR_EMAIL` | `false` | Liga o e-mail aos responsáveis a cada entrada/saída |
+| `ESCOLA_NOTIFICAR_ATE_MINUTOS` | `30` | Só avisa passagens recentes (evita e-mails de eventos antigos) |
+
+**Horário de início**: o padrão (07:30 + 10 min) é uma suposição; ajuste para o horário real da escola. Há um único horário para todas as turmas.
+
+### E-mails de aviso
+
+1. Configure o envio no `.env` (exemplo com SMTP):
+
+   ```
+   MAIL_MAILER=smtp
+   MAIL_HOST=smtp.seudominio.com.br
+   MAIL_PORT=587
+   MAIL_USERNAME=usuario
+   MAIL_PASSWORD=senha
+   MAIL_FROM_ADDRESS="nao-responda@cemicruzeiro.edu.br"
+   ```
+2. Troque `ESCOLA_NOTIFICAR_EMAIL=true` e rode `./vendor/bin/sail restart`.
+3. Cada responsável liga ou desliga o aviso em **Meus alunos**. A conta do próprio aluno e a do administrador nunca recebem.
+
+Com `MAIL_MAILER=log` (padrão), os e-mails só aparecem em `storage/logs/laravel.log`.
+
+## Sincronização com o InControl
+
+Configuração no `.env`:
+
+| Variável | Para que serve |
+| --- | --- |
+| `INCONTROL_URL` | Endereço do InControl (padrão `https://localhost:4441`) |
+| `INCONTROL_USERNAME` / `INCONTROL_PASSWORD` | Login na API do InControl (**troque a senha padrão**) |
+| `INCONTROL_LIMIT` | Eventos buscados por sincronização (padrão 50) |
+| `INCONTROL_VERIFY_SSL` | Verificar o certificado HTTPS (padrão `false`, pois é autoassinado) |
+| `WSL_HOST_IP` | Sail/WSL2: IP do Windows visto pelo container (vem do `~/.bashrc`) |
+
+Como funciona:
+
+- Cada evento vira uma linha em `acesso_logs` (rodar de novo não duplica).
+- **Só acessos liberados contam como entrada/saída**, alternando por aluno a cada dia. Acesso negado ou alarme fica no histórico da secretaria, mas não muda a situação do aluno nem entra na frequência.
+- Se a portaria registrar mais eventos que `INCONTROL_LIMIT` em 5 minutos, os excedentes não são importados e o comando avisa; aumente o limite.
+- Os horários são gravados em horário de Brasília (`APP_TIMEZONE=America/Sao_Paulo`).
+
+## Relatórios
+
+- **Painel de hoje** (admin): contadores e listas *Na escola*, *Já saíram*, *Atrasados* e *Sem entrada*, com busca por nome. Atualiza sozinho a cada minuto; dá para consultar dias anteriores (aí "sem entrada" vira "faltas").
+- **Frequência** (todos, cada um com o seu escopo): mês a mês, dia a dia (presente, atrasado, falta, entrada, saída, permanência), com % de frequência e chegada média.
+- **Baixar CSV**: movimentações (com os filtros da tela) e frequência do mês, prontos para o Excel (UTF-8, separador `;`).
+
+## Testes
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+Os testes usam o banco `testing` do MySQL do Sail (criado na primeira vez que o MySQL sobe). Se ele não existir:
+
+```bash
+./vendor/bin/sail exec -T mysql mysql -uroot -ppassword -e "CREATE DATABASE IF NOT EXISTS testing; GRANT ALL ON testing.* TO 'sail'@'%';"
+```
+
+(`password` é o `DB_PASSWORD` do `.env`.) Eles nunca tocam no banco de verdade.
+
+## Dados de demonstração (opcional)
+
+Para conhecer o sistema com alunos, responsáveis e duas semanas de movimentações (com atrasos e faltas):
+
+```bash
+./vendor/bin/sail artisan migrate:fresh --seed
+./vendor/bin/sail artisan db:seed --class=DemoSeeder
+```
+
+Só roda em `APP_ENV=local` e com o banco de alunos vazio. Logins de exemplo: `mae.ana@demo.test` e `pai.beto@demo.test` (senha `demo12345`); o comando também mostra um código de vínculo para testar o `/register`.
+
+## Em uso real na escola
+
+- No `.env`: `APP_ENV=production`, `APP_DEBUG=false`, senhas fortes (`DB_PASSWORD`, `INCONTROL_PASSWORD`) e `APP_URL` com o endereço verdadeiro. Rode `./vendor/bin/sail npm run build` e **não** deixe o `npm run dev` ligado.
+- **Backup do banco** (agende no servidor):
+
+  ```bash
+  ./vendor/bin/sail exec -T mysql mysqldump -uroot -ppassword cemi_carometro > backup-$(date +%F).sql
+  ```
+- Para o servidor religar sozinho após reiniciar, os serviços já usam `restart: unless-stopped` (agendador e fila); o app sobe com `sail up -d`.
+
+## Problemas comuns
+
+| Sintoma | O que fazer |
+| --- | --- |
+| "Variável WSL_HOST_IP não definida" | Confira o `~/.bashrc`, abra um terminal novo e recrie: `sail down && sail up -d` |
+| Relatório não atualiza | `sail logs agendador` e `sail artisan incontrol:sync` mostram o erro (URL, usuário e senha do InControl) |
+| Página em branco após atualizar | `sail npm run build` |
+| Responsável diz que o código "não vale" | Confira a matrícula e gere um novo código na ficha do aluno; o código não distingue maiúsculas/minúsculas nem o hífen |
+| Muitas tentativas | O cadastro, o login e o vínculo limitam tentativas (10 por minuto); aguarde um minuto |
+
+## Mapa do código
+
+| Onde | O quê |
+| --- | --- |
+| `routes/web.php` | Todas as rotas |
+| `app/Http/Controllers/MovimentacaoController.php` | Relatório de movimentações, resumo do dia e exportação CSV |
+| `app/Http/Controllers/PainelController.php` | Painel do dia (admin) |
+| `app/Http/Controllers/FrequenciaController.php` | Frequência mensal e exportação |
+| `app/Http/Controllers/EstudanteController.php` | Lista, ficha, edição, código e responsáveis (admin) |
+| `app/Http/Controllers/VinculoController.php` | "Meus alunos" (responsável) |
+| `app/Http/Controllers/AuthController.php` | Login, cadastro do responsável com código, troca de senha |
+| `app/Http/Controllers/AlunoController.php` | Cadastro de estudantes (individual e CSV) |
+| `app/Console/Commands/SyncAcessosInControl.php` | Importação dos eventos do InControl e avisos |
+| `app/Support/Presenca.php` | Regras de presença, atraso, falta e dias letivos (sem dependência do framework, com testes unitários) |
+| `app/Models/AcessoLog.php` | `scopeVisivelPara($user)`: regra de quem vê o quê |
+| `config/escola.php` | Horário de início, tolerância e avisos |
+| `resources/js/Pages/` | Telas React |
+
+## Limitações conhecidas
+
+- Um único horário de início para todas as turmas (sem distinção manhã/tarde).
+- Os dias letivos são deduzidos do movimento da portaria; não há calendário escolar cadastrado. Um dia de aula em que menos de 10% dos alunos entrarem (ajustável) não conta.
+- Qualquer pessoa que passe pela portaria com matrícula desconhecida vira um "aluno" ativo no banco (comportamento do sync). Se forem funcionários ou visitantes, abra a ficha e desmarque **Aluno ativo**: eles saem do painel e da frequência.
+- O **Leitor de QR Code** (`/verificador`, só admin) ainda é um protótipo: lê o código, mas não consulta o aluno.
